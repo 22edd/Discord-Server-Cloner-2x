@@ -62,7 +62,11 @@ export function setlang(lang: "en" | "pt") {
 }
 
 export function t(key: string): string {
-  return translations[langat][key] || key;
+  const selectedLanguage = translations?.[langat];
+  if (!selectedLanguage) {
+    return key;
+  }
+  return selectedLanguage[key] ?? key;
 }
 export function creatorname() {
   console.clear();
