@@ -25,12 +25,14 @@ const readdirAsync = promisify(readdir);
 import * as createMaster from "./create";
 import * as loadMaster from "./load";
 import * as utilMaster from "./util";
-export async function executeWithRetry(operation: () => any, retrytents2 = 3) {
+export async function executeWithRetry<T>(
+  operation: () => Promise<T> | T,
+  retrytents2 = 3
+): Promise<T | undefined> {
   let retrytents = 0;
   while (retrytents < retrytents2) {
     try {
-      await operation();
-      return;
+      return await operation();
     } catch (error) {
       console.error(`Erro na clonagem (tentativa ${retrytents + 1}):`, error);
       retrytents++;
@@ -217,19 +219,14 @@ export const load = async (
           // Restore guild configuration
           loadMaster.loadConfig(guild, backupData),
           // Restore guild roles
-          await executeWithRetry(async () => {
-            loadMaster.loadRoles(guild, backupData);
-          }),
-
-          executeWithRetry(async () => {
-            await loadMaster.loadChannels(guild, backupData, options);
-          }),
+          executeWithRetry(() => loadMaster.loadRoles(guild, backupData)),
+          executeWithRetry(() =>
+            loadMaster.loadChannels(guild, backupData, options)
+          ),
           // Restore afk channel and timeout
           loadMaster.loadAFK(guild, backupData),
           // Restore guild emojis
-          executeWithRetry(async () => {
-            loadMaster.loadEmojis(guild, backupData);
-          }),
+          executeWithRetry(() => loadMaster.loadEmojis(guild, backupData)),
           // Restore embed channel
           loadMaster.loadEmbedChannel(guild, backupData),
         ]);
